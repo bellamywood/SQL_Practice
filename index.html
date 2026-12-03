@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>SQL Practice Lab</title>
+<style>
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --text:#1b1f24; --muted:#505a66; --line:#c9d0d8;
+  --accent:#0b5cad; --accent-text:#ffffff; --codebg:#f0f2f5; --warn:#7a4b00; --warnbg:#fff3d6;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#14181d; --panel:#1d232a; --text:#e8ecf0; --muted:#a9b3be; --line:#3a444f;
+    --accent:#5aa8f0; --accent-text:#0b1520; --codebg:#12171c; --warn:#f3cf86; --warnbg:#3b2f12;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:2em;margin:0 0 4px}
+h2{font-size:1.2em;margin:0 0 8px}
+.lead{font-size:1.15em;color:var(--muted);margin:0 0 20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin:16px 0}
+.start{display:inline-block;background:var(--accent);color:var(--accent-text);font-weight:700;font-size:1.2em;text-decoration:none;padding:12px 28px;border-radius:8px;border:2px solid var(--accent)}
+.start:hover{filter:brightness(1.1)}
+a{color:var(--accent)}
+a:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+ol,ul{margin:6px 0 6px 22px;padding:0}
+li{margin:4px 0}
+.note{background:var(--warnbg);color:var(--warn);border-radius:8px;padding:10px 12px;margin:12px 0}
+.code{font-family:ui-monospace,Consolas,"Courier New",monospace;background:var(--codebg);border:1px solid var(--line);border-radius:4px;padding:1px 6px}
+details{margin:8px 0}
+summary{cursor:pointer;font-weight:700}
+.small{font-size:.9em;color:var(--muted)}
+table{border-collapse:collapse;width:100%;font-size:.95em;margin:8px 0}
+th,td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+th{background:var(--codebg)}
+footer{margin-top:28px}
+</style>
+</head>
+<body>
+<main>
+  <h1>SQL Practice Lab</h1>
+  <p class="lead">Learn to ask a database questions by typing real SQL. It all runs in your web browser.</p>
+  <p><a class="start" href="sql-lab/">Start the course</a></p>
+
+  <div class="card">
+    <h2>Three things to know before you start</h2>
+    <ol>
+      <li><strong>Nothing is saved for you.</strong> If you refresh or close the page, your work is gone unless you saved it. The tool does not collect or send anything about you.</li>
+      <li><strong>You save your own work.</strong> At the end of a lesson press <strong>Save progress</strong> (it remembers which steps you finished) and <strong>Save database</strong> if you built tables. Put the files in your own OneDrive. Next lesson press <strong>Open file</strong> and choose them to carry on.</li>
+      <li><strong>You type everything.</strong> Pasting is switched off, and the code in the guide cannot be copied. Typing it out helps you remember it. A Typing Coach will help if you get stuck.</li>
+    </ol>
+    <p class="small">Use a computer with Edge, Chrome or Firefox.</p>
+  </div>
+
+  <div class="card">
+    <h2>What is inside</h2>
+    <p>You start by looking at a pretend library database. You finish by building one yourself from nothing.</p>
+    <ul>
+      <li>Meet the library: rows, columns and your first query</li>
+      <li>SELECT, WHERE, ORDER BY and GROUP BY</li>
+      <li>JOIN, and a query inside a query</li>
+      <li>Add, change and delete data</li>
+      <li>Read SQL, fix broken SQL, and change working SQL</li>
+      <li>Build and drop tables, then rebuild the library</li>
+      <li>Extension projects: a video rental shop, a cinema, and a GP surgery</li>
+    </ul>
+    <p>The <strong>Practice</strong> tab has exam-style tasks on the same library.</p>
+  </div>
+
+  <div class="card">
+    <h2>If the link is blocked</h2>
+    <p>If your school blocks this site, or you want to work offline, download the lab as a single file. Open it from OneDrive or a USB stick by double-clicking it.</p>
+    <p><a href="sql-lab/index.html" download="sql_practice_lab.html">Download sql_practice_lab.html</a> <span class="small">(about 1 MB)</span></p>
+  </div>
+
+  <details class="card">
+    <summary>For teachers</summary>
+    <h2 style="margin-top:12px">What it is</h2>
+    <p>A real SQL engine (SQLite, via sql.js) running inside the pupil's browser. There is no server, no account and no analytics, and the page makes no outside requests. All the data in it is made up.</p>
+
+    <h2>Saving and privacy</h2>
+    <ul>
+      <li>Nothing is stored in the browser. Pupils keep work only by downloading files (<span class="code">.sqlite</span> database, <span class="code">.sql</span> text, <span class="code">.json</span> progress) and saving them to their own storage.</li>
+      <li>The progress file lists which steps are ticked and nothing else.</li>
+      <li>Like any website, the host (GitHub) may keep standard server logs such as IP addresses. This tool does not add to that.</li>
+      <li>The extension GP project tells pupils to use made-up names only.</li>
+    </ul>
+
+    <h2>Specification coverage (OCR H446 specification v2.7, section 1.3.2(d), appendix 5d)</h2>
+    <p>The spec says "SQL - interpret and modify" and names these structures: SELECT (including nested SELECTs), FROM, WHERE, LIKE, AND, OR, DELETE, INSERT, DROP, JOIN (inner only) and the wildcards * and %.</p>
+    <table>
+      <tr><th>In the spec list and taught</th><td>SELECT, FROM, WHERE, LIKE and %, AND, OR, INSERT, DELETE, DROP, INNER JOIN, nested SELECT</td></tr>
+      <tr><th>Taught, not named in the list</th><td>ORDER BY, GROUP BY, COUNT, MAX, SUM, UPDATE, CREATE TABLE, IN. These chapters are tagged "beyond spec list" in the course. Exams say they will explain any other SQL in the question.</td></tr>
+      <tr><th>Not covered</th><td>The other 1.3.2 points: ER modelling, normalisation, indexing, referential integrity and ACID.</td></tr>
+    </table>
+    <p>The "Read and fix SQL" chapter targets the spec verbs interpret and modify. Table names use the <span class="code">Tbl</span> prefix, as in recent OCR papers. Mark schemes ask for names spelt exactly as given, so remind pupils to copy names exactly. Both single and double quotes are accepted by the exam and by the Typing Coach.</p>
+
+    <h2>Known limits</h2>
+    <ul>
+      <li>Tested in Chrome and Firefox on Linux. Not tested in Safari, in school-managed browsers, or with large classes.</li>
+      <li>The model answers are in the page, so a determined pupil can find them by viewing the page source. The no-copy features stop casual copying, they are not security.</li>
+      <li>This is an independent resource. It is not affiliated with or endorsed by OCR.</li>
+    </ul>
+  </details>
+
+  <footer class="small">Version 2026-12-03</footer>
+</main>
+</body>
+</html>
