@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src data:; connect-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>My Database</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#ctl">Skip to the tools</a>
+<header id="top">
+  <div class="brand">
+    <h1>My Database</h1>
+    <p class="sub"><a href="../">Home</a> | <a href="../sql-lab/">SQL Practice Lab course</a></p>
+    <p class="sub">Type SQL to make tables and rows. The diagram and the table list update as you go.</p>
+  </div>
+  <p class="priv"><b>Private by design.</b> Nothing leaves this device. No accounts, no cookies, nothing stored. Use invented data only, never real names. Press Save before you close the page.</p>
+</header>
+
+<div id="bar" class="barwrap">
+  <div class="btns">
+    <label class="inl" for="ex">Try an example</label>
+    <select id="ex" aria-label="Load an example database">
+      <option value="">Choose one...</option>
+      <option value="library">Library (books, members, loans)</option>
+      <option value="clubs">School clubs (many-to-many)</option>
+    </select>
+    <button id="save" type="button" class="sm">Save my database (file)</button>
+    <label class="filebtn sm">Load a saved file<input id="load" type="file" accept=".sql,.txt,text/plain"></label>
+    <button id="again" type="button" class="sm warnb">Start again (empty)</button>
+  </div>
+  <div id="ask" class="box warn" role="alert" hidden></div>
+  <div id="barmsg" class="msg" role="status" aria-live="polite"></div>
+</div>
+
+<div id="layout">
+  <div id="ctl">
+    <section id="sqlsec" aria-labelledby="sqlh">
+      <h2 id="sqlh">Your SQL</h2>
+      <label for="sql" class="lbl">Type your SQL here <span class="rc">(Ctrl+Enter to run)</span></label>
+      <textarea id="sql" class="sql" spellcheck="false" autocomplete="off" autocapitalize="off" rows="10"></textarea>
+      <div class="btns"><button id="run" type="button" class="go">Run</button><button id="sclear" type="button" class="sm">Clear box</button></div>
+      <div id="smsg" class="msg" role="status" aria-live="polite"></div>
+      <div id="sout"></div>
+    </section>
+    <section id="cmdsec" aria-label="SQL commands">
+      <details id="cmds">
+        <summary><b>SQL commands</b> <span class="rc">(hover over one, or tab to it, to see an example)</span></summary>
+        <div id="cmdlist"></div>
+      </details>
+    </section>
+    <section id="listsec" aria-labelledby="lh">
+      <h2 id="lh">Your tables</h2>
+      <div id="tlist"></div>
+    </section>
+  </div>
+
+  <div id="view">
+    <section id="dgsec" aria-labelledby="dgh">
+      <div class="row spread">
+        <h2 id="dgh">Your database diagram</h2>
+        <button id="relayout" type="button" class="sm">Tidy layout</button>
+      </div>
+      <p class="note">Drag a table to move it (or focus it and use the arrow keys). <b>PK</b> is a primary key. <b>FK</b> is a foreign key. A line joins a foreign key to the primary key it points at: <b>1</b> is the "one" end and <b>&infin;</b> is the "many" end.</p>
+      <div id="dgwrap"></div>
+      <h3 class="h3s">Links between tables</h3>
+      <ul id="rels" class="prob"></ul>
+    </section>
+  </div>
+</div>
+
+<noscript><p class="box warn">This page needs JavaScript to run SQL in your browser.</p></noscript>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body></html>
