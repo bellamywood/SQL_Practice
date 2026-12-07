@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src data:; connect-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Table Builder</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#ctl">Skip to the tools</a>
+<header id="top">
+  <div class="brand">
+    <h1>Table Builder</h1>
+    <p class="sub"><a href="../">Home</a> | <a href="../sql-lab/">SQL Practice Lab course</a></p>
+    <p class="sub">Design your own database tables, add rows, link tables with keys, and watch the diagram draw itself.</p>
+  </div>
+  <p class="priv"><b>Private by design.</b> Nothing leaves this device. No accounts, no cookies, nothing stored. Use invented data only, never real names. Press Save before you close the page.</p>
+</header>
+
+<div id="bar" class="barwrap">
+  <div class="btns">
+    <label class="inl" for="ex">Try an example</label>
+    <select id="ex" aria-label="Load an example database">
+      <option value="">Choose one...</option>
+      <option value="library">Library (books, members, loans)</option>
+      <option value="clubs">School clubs (many-to-many)</option>
+    </select>
+    <button id="save" type="button" class="sm">Save my database (file)</button>
+    <label class="filebtn sm">Load a saved file<input id="load" type="file" accept=".sql,.txt,text/plain"></label>
+    <button id="again" type="button" class="sm warnb">Start again (empty)</button>
+  </div>
+  <div id="ask" class="box warn" role="alert" hidden></div>
+  <div id="barmsg" class="msg" role="status" aria-live="polite"></div>
+</div>
+
+<div id="layout">
+  <div id="ctl">
+    <div class="tabs" role="tablist" aria-label="What do you want to do?">
+      <button role="tab" id="tab-design" aria-selected="true" aria-controls="p-design" type="button">1 Design a table</button>
+      <button role="tab" id="tab-rows" aria-selected="false" aria-controls="p-rows" type="button">2 Add rows</button>
+      <button role="tab" id="tab-sql" aria-selected="false" aria-controls="p-sql" type="button">3 Write SQL</button>
+    </div>
+
+    <section id="p-design" role="tabpanel" aria-labelledby="tab-design">
+      <h2>Design a table</h2>
+      <p class="note">Give the table a name, then add columns. Tick <b>Primary key</b> on the column that is different in every row. To link to another table, pick it under <b>Links to</b> (a foreign key).</p>
+      <div class="row"><label for="bname"><b>Table name</b></label><input id="bname" type="text" maxlength="40" autocomplete="off" spellcheck="false" placeholder="for example: tblBook"></div>
+      <div id="bcols"></div>
+      <div class="btns"><button id="badd" type="button" class="sm">Add another column</button></div>
+      <h3>The SQL this writes for you</h3>
+      <pre id="bcode" class="code" aria-live="polite"></pre>
+      <ul id="bprob" class="prob" aria-live="polite"></ul>
+      <div class="btns">
+        <button id="bcreate" type="button" class="go">Create table</button>
+        <button id="bedit" type="button" class="sm">Edit this as SQL instead</button>
+      </div>
+      <div id="bmsg" class="msg" role="status" aria-live="polite"></div>
+    </section>
+
+    <section id="p-rows" role="tabpanel" aria-labelledby="tab-rows" hidden>
+      <h2>Add rows</h2>
+      <div class="row"><label for="rtable"><b>Table</b></label><select id="rtable"></select></div>
+      <div id="rform"></div>
+      <h3>The SQL this writes for you</h3>
+      <pre id="rcode" class="code" aria-live="polite"></pre>
+      <div class="btns"><button id="radd" type="button" class="go">Add row</button><button id="rclear" type="button" class="sm">Clear boxes</button></div>
+      <div id="rmsg" class="msg" role="status" aria-live="polite"></div>
+      <p class="note">Use invented data. Do not type real names or personal details.</p>
+    </section>
+
+    <section id="p-sql" role="tabpanel" aria-labelledby="tab-sql" hidden>
+      <h2>Write SQL</h2>
+      <p class="note">Type any SQL: CREATE TABLE, INSERT, SELECT, JOIN, DELETE, DROP. <b>Tip:</b> click a line between two tables in the diagram and a JOIN is written for you.</p>
+      <label for="sql" class="lbl">Your SQL <span class="rc">(Ctrl+Enter to run)</span></label>
+      <textarea id="sql" class="sql" spellcheck="false" autocomplete="off" autocapitalize="off" rows="7"></textarea>
+      <div class="btns"><button id="run" type="button" class="go">Run</button><button id="sclear" type="button" class="sm">Clear box</button></div>
+      <div id="smsg" class="msg" role="status" aria-live="polite"></div>
+      <div id="sout"></div>
+    </section>
+  </div>
+
+  <div id="view">
+    <section id="dgsec" aria-labelledby="dgh">
+      <div class="row spread">
+        <h2 id="dgh">Your database diagram</h2>
+        <button id="relayout" type="button" class="sm">Tidy layout</button>
+      </div>
+      <p class="note">Drag a table to move it (or focus it and use the arrow keys). <b>PK</b> is a primary key. <b>FK</b> is a foreign key. A line joins a foreign key to the primary key it points at: <b>1</b> is the "one" end and <b>&infin;</b> is the "many" end.</p>
+      <div id="dgwrap"></div>
+      <h3 class="h3s">Links between tables</h3>
+      <ul id="rels" class="prob"></ul>
+    </section>
+    <section id="datasec" aria-labelledby="dth">
+      <h2 id="dth">Your tables and their rows</h2>
+      <div id="data"></div>
+    </section>
+  </div>
+</div>
+
+<noscript><p class="box warn">This page needs JavaScript to run SQL in your browser.</p></noscript>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body></html>

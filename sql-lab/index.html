@@ -100,6 +100,10 @@ div.code{display:block;padding:10px 12px;margin:8px 0;line-height:1.6;font-size:
 .stepdots button.done{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
 .stepdots button.cur{outline:2px solid var(--accent)}
 .sectionlabel{font-size:.8em;font-weight:700;color:var(--muted);margin:10px 0 2px;text-transform:uppercase}
+.tblink{font-weight:700;border:2px solid var(--accent);border-radius:8px;padding:5px 12px;text-decoration:none;color:var(--accent);background:#fff;font-size:.9em}
+.tblink:hover{background:var(--accent);color:#fff}
+.tblink:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -117,8 +121,10 @@ div.code{display:block;padding:10px 12px;margin:8px 0;line-height:1.6;font-size:
       <button id="fsDown" type="button" aria-label="Smaller text">A-</button>
       <button id="fsUp" type="button" aria-label="Larger text">A+</button>
     </div>
+    <a id="tbLink" class="tblink" href="../table-builder/" target="_blank" rel="noopener" hidden>Table Builder (opens in a new tab)</a>
   </div>
 </header>
+<script>if(/^https?:$/.test(location.protocol)){document.getElementById("tbLink").hidden=false;}</script>
 
 <main>
   <aside>
@@ -962,7 +968,8 @@ const JOURNEY = [
   { id:"9.1", kind:"read", title:"The mission", say:[
     "You started by looking at a finished library. Now **you** will build one from an empty database.",
     "To save time you will build a smaller version, with 3 rows in each table. It has the same tables and the same columns.",
-    "Press **Save database** at the end of the lesson. Next lesson, press **Open file** to carry on where you stopped."
+    "Press **Save database** at the end of the lesson. Next lesson, press **Open file** to carry on where you stopped.",
+    "On the website, the **Table Builder** button at the top opens a page in a new tab. It draws your own tables as a picture. It is a good way to check your plan."
   ]},
   { id:"9.2", kind:"read", title:"Foreign keys in code", say:[
     "TblLoans needs foreign keys, the name tags that point at other tables. You write one like this inside CREATE TABLE:",
