@@ -30,10 +30,8 @@
   }
 
   /* ---------- state ---------- */
-  var SQL = null, db = null, dirty = false, pos = {}, colorOf = {}, nColor = 0, lastNew = {};
-  var B = null;                    // builder state
-  var R = { table: '', vals: {} }; // row entry state
-  var pending = null;              // confirm bar action
+  var SQL = null, db = null, dirty = false, pos = {}, colorOf = {}, nColor = 0;
+    var pending = null;              // confirm bar action
 
   function newDb() { var d = new SQL.Database(); d.run('PRAGMA foreign_keys=ON;'); return d; }
   function colorFor(n) { if (!(n in colorOf)) colorOf[n] = nColor++ % 6; return 'c' + colorOf[n]; }
@@ -104,228 +102,6 @@
   }
   function closeAsk() { pending = null; $('ask').hidden = true; $('ask').innerHTML = ''; }
 
-  /* ---------- tabs ---------- */
-  function showTab(name) {
-    ['design', 'rows', 'sql'].forEach(function (n) {
-      var on = n === name;
-      $('tab-' + n).setAttribute('aria-selected', on ? 'true' : 'false');
-      $('p-' + n).hidden = !on;
-    });
-  }
-
-  /* ---------- builder ---------- */
-  var RESERVED = /^(select|from|where|table|order|group|by|index|key|values|insert|delete|drop|create|update|set|and|or|not|null|primary|foreign|references|check|default|unique|join|on|as|in|is|like|limit|having|case|when|then|else|end|view|trigger|transaction|commit|rollback|constraint|column|alter|add|all|any|exists|into|inner|left|right|full|cross|natural|using|distinct|union|except|intersect|between|asc|desc)$/i;
-  function idProblem(n, what) {
-    if (!n) return 'Give ' + what + ' a name.';
-    if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(n)) return 'The name "' + n + '" (' + what + ') can only use letters, numbers and underscores, must start with a letter, and cannot have spaces.';
-    if (RESERVED.test(n) || /^sqlite_/i.test(n)) return '"' + n + '" is a word SQL already uses. Pick a different name for ' + what + '.';
-    return null;
-  }
-  function freshB() { return { name: '', cols: [{ name: '', type: 'TEXT', pk: true, fk: '' }, { name: '', type: 'TEXT', pk: false, fk: '' }] }; }
-
-  function fkOptions(S) {
-    var o = [];
-    S.forEach(function (t) {
-      var pks = t.cols.filter(function (c) { return c.pk; });
-      if (pks.length === 1) o.push({ v: t.name + '|' + pks[0].name, label: t.name + ' (' + pks[0].name + ')', type: pks[0].type });
-    });
-    return o;
-  }
-  function renderBuilder() {
-    var S = schema(), opts = fkOptions(S), h = '';
-    B.cols.forEach(function (c) { if (c.fk && !opts.some(function (o) { return o.v === c.fk; })) c.fk = ''; });
-    $('bname').value = B.name;
-    B.cols.forEach(function (c, i) {
-      h += '<div class="bcol" data-i="' + i + '"><div class="bnum">Column ' + (i + 1) + '</div>' +
-        '<label>Name<input class="cn" type="text" maxlength="40" autocomplete="off" spellcheck="false" value="' + esc(c.name) + '" placeholder="for example: BookID"></label>' +
-        '<label>Type<select class="ct">' + TYPES.map(function (t) { return '<option value="' + t[0] + '"' + (c.type === t[0] ? ' selected' : '') + '>' + t[1] + '</option>'; }).join('') + '</select></label>' +
-        '<label class="chk"><input class="cp" type="checkbox"' + (c.pk ? ' checked' : '') + '> Primary key</label>' +
-        '<label>Links to (foreign key)<select class="cf"><option value="">Nothing</option>' + opts.map(function (o) { return '<option value="' + esc(o.v) + '"' + (c.fk === o.v ? ' selected' : '') + '>' + esc(o.label) + '</option>'; }).join('') + '</select></label>' +
-        (B.cols.length > 1 ? '<button type="button" class="sm warnb cx" aria-label="Remove column ' + (i + 1) + '">Remove</button>' : '') + '</div>';
-    });
-    $('bcols').innerHTML = h;
-    updatePreview();
-  }
-  function buildSql(S) {
-    var problems = [], by = byName(S), n = B.name.trim(), tip = null;
-    var p = idProblem(n, 'the table');
-    if (p) problems.push(p); else if (S.some(function (t) { return t.name.toLowerCase() === n.toLowerCase(); })) problems.push('There is already a table called ' + n + '. Pick another name.');
-    var seen = {}, pks = [], lines = [], cons = [], any = false;
-    B.cols.forEach(function (c, i) {
-      var nm = c.name.trim(), lab = 'Column ' + (i + 1);
-      var q = idProblem(nm, lab.toLowerCase());
-      if (q) problems.push(lab + ': ' + q); else if (seen[nm.toLowerCase()]) problems.push(lab + ': you already have a column called ' + nm + '.'); else seen[nm.toLowerCase()] = 1;
-      if (c.pk) pks.push({ c: c, nm: nm || 'column_name' });
-    });
-    if (!pks.length) problems.push('Choose a primary key: tick Primary key on the column that is different in every row.');
-    var single = pks.length === 1;
-    B.cols.forEach(function (c) {
-      var nm = c.name.trim() || 'column_name', s = nm + ' ' + c.type;
-      if (c.pk && single) { s += ' PRIMARY KEY'; if (c.type !== 'INTEGER') s += ' NOT NULL'; }
-      else if (c.pk) s += ' NOT NULL';
-      lines.push(s);
-      if (c.fk) {
-        var f = c.fk.split('|');
-        cons.push('FOREIGN KEY (' + nm + ') REFERENCES ' + f[0] + '(' + f[1] + ')');
-        var par = by[f[0]];
-        var pc = par && par.cols.filter(function (x) { return x.name === f[1]; })[0];
-        if (pc && kind(pc.type) !== kind(c.type)) problems.push((c.name.trim() || 'A column') + ' links to ' + f[0] + '.' + f[1] + ' but the types are different. A foreign key should have the same type as the key it points at.');
-      }
-    });
-    if (!single && pks.length > 1) cons.unshift('PRIMARY KEY (' + pks.map(function (x) { return x.nm; }).join(', ') + ')');
-    if (n && !/^tbl/i.test(n) && !p) tip = 'Tip: exam boards often start table names with tbl, for example tblBook. It is not required.';
-    var all = lines.concat(cons);
-    var sql = 'CREATE TABLE ' + (n || 'table_name') + ' (\n  ' + all.join(',\n  ') + '\n);';
-    return { sql: sql, problems: problems, tip: tip };
-  }
-  function updatePreview() {
-    var r = buildSql(schema());
-    $('bcode').innerHTML = hl(r.sql);
-    var h = r.problems.map(function (p) { return '<li class="bad">' + esc(p) + '</li>'; }).join('');
-    if (!r.problems.length) h = '<li class="good">This table is ready to create.</li>';
-    if (r.tip) h += '<li class="tip">' + esc(r.tip) + '</li>';
-    $('bprob').innerHTML = h;
-    $('bcreate').disabled = r.problems.length > 0;
-    B.sql = r.sql;
-  }
-  function builderEvents() {
-    $('bname').addEventListener('input', function () { B.name = this.value; updatePreview(); });
-    $('bcols').addEventListener('input', function (e) {
-      var row = e.target.closest('.bcol'); if (!row) return;
-      var i = +row.getAttribute('data-i');
-      if (e.target.classList.contains('cn')) { B.cols[i].name = e.target.value; updatePreview(); }
-    });
-    $('bcols').addEventListener('change', function (e) {
-      var row = e.target.closest('.bcol'); if (!row) return;
-      var i = +row.getAttribute('data-i'), c = B.cols[i];
-      if (e.target.classList.contains('ct')) c.type = e.target.value;
-      if (e.target.classList.contains('cp')) c.pk = e.target.checked;
-      if (e.target.classList.contains('cf')) {
-        c.fk = e.target.value;
-        if (c.fk) {
-          var f = c.fk.split('|'), par = byName(schema())[f[0]], pc = par && par.cols.filter(function (x) { return x.name === f[1]; })[0];
-          if (pc) {
-            var k = kind(pc.type);
-            c.type = k === 'int' ? 'INTEGER' : k === 'real' ? 'REAL' : k === 'date' ? 'DATE' : 'TEXT';
-            if (!c.name.trim()) c.name = f[1];
-          }
-          renderBuilder();
-          return;
-        }
-      }
-      updatePreview();
-    });
-    $('bcols').addEventListener('click', function (e) {
-      if (!e.target.classList.contains('cx')) return;
-      var i = +e.target.closest('.bcol').getAttribute('data-i');
-      B.cols.splice(i, 1);
-      renderBuilder();
-    });
-    $('badd').addEventListener('click', function () {
-      B.cols.push({ name: '', type: 'TEXT', pk: false, fk: '' });
-      renderBuilder();
-      var inp = $('bcols').querySelectorAll('.cn'); inp[inp.length - 1].focus();
-    });
-    $('bcreate').addEventListener('click', function () {
-      var r = buildSql(schema());
-      if (r.problems.length) { setMsg($('bmsg'), 'err', r.problems[0]); return; }
-      var res = runSql(r.sql);
-      if (res.err) { setMsg($('bmsg'), 'err', friendly(res.err, r.sql)); return; }
-      var made = B.name.trim();
-      dirty = true; B = freshB();
-      R.table = made; R.vals = {};
-      renderAll();
-      setMsg($('bmsg'), 'ok', 'Created ' + made + '. It is in the diagram now. Next: add rows in tab 2, or build another table here.');
-    });
-    $('bedit').addEventListener('click', function () {
-      $('sql').value = B.sql || '';
-      showTab('sql'); $('sql').focus();
-      setMsg($('smsg'), '', 'Edit the SQL if you like, then press Run.');
-    });
-  }
-
-  /* ---------- row entry ---------- */
-  function autoPk(t, c) { return c.pk && t.cols.filter(function (x) { return x.pk; }).length === 1 && /^INTEGER$/i.test(c.type); }
-  function renderRowForm(S) {
-    var sel = $('rtable'), by = byName(S);
-    sel.innerHTML = S.length ? S.map(function (t) { return '<option value="' + esc(t.name) + '">' + esc(t.name) + '</option>'; }).join('') : '<option value="">(no tables yet)</option>';
-    if (!by[R.table]) { R.table = S.length ? S[0].name : ''; R.vals = {}; }
-    sel.value = R.table;
-    var host = $('rform');
-    if (!R.table) { host.innerHTML = '<p class="note">Create a table in tab 1 first, then come back to add rows.</p>'; $('rcode').innerHTML = ''; $('radd').disabled = true; return; }
-    $('radd').disabled = false;
-    var t = by[R.table], h = '';
-    t.cols.forEach(function (c, i) {
-      var badge = (c.pk ? '<span class="bd pkb">PK</span>' : '') + (c.fk ? '<span class="bd fkb">FK</span>' : '');
-      var v = R.vals[c.name] === undefined ? '' : R.vals[c.name];
-      h += '<div class="rcol"><label for="rv' + i + '">' + esc(c.name) + ' ' + badge + ' <span class="ty">' + esc(typeLabel(c.type)) + '</span></label>';
-      if (c.fk && by[c.fk.table]) {
-        var par = by[c.fk.table], label = par.cols.filter(function (x) { return !x.pk && kind(x.type) === 'text'; })[0];
-        var q = 'SELECT ' + qid(c.fk.col) + (label ? ', ' + qid(label.name) : '') + ' FROM ' + qid(par.name) + ' ORDER BY 1';
-        var rows = db.exec(q); rows = rows.length ? rows[0].values : [];
-        h += '<select id="rv' + i + '" data-c="' + esc(c.name) + '"><option value="">(leave empty)</option>' + rows.map(function (r) {
-          return '<option value="' + esc(r[0]) + '"' + (String(r[0]) === v ? ' selected' : '') + '>' + esc(r[0]) + (r.length > 1 && r[1] !== null ? ' (' + esc(r[1]) + ')' : '') + '</option>';
-        }).join('') + '</select>';
-        h += rows.length ? '<div class="hn">Pick a value that exists in ' + esc(par.name) + '.</div>' : '<div class="hn warnt">' + esc(par.name) + ' has no rows yet. Add a row there first.</div>';
-      } else {
-        var ph = autoPk(t, c) ? 'leave empty to number automatically' : ({ int: 'for example: 12', real: 'for example: 3.50', date: 'for example: 2026-10-07', text: '' })[kind(c.type)];
-        h += '<input id="rv' + i + '" type="text" data-c="' + esc(c.name) + '" autocomplete="off" spellcheck="false" value="' + esc(v) + '" placeholder="' + esc(ph) + '">';
-      }
-      h += '</div>';
-    });
-    host.innerHTML = h;
-    updateRowPreview(S);
-  }
-  function typeLabel(t) {
-    var k = kind(t);
-    return ({ int: 'whole number', real: 'decimal number', date: 'date', text: 'text' })[k];
-  }
-  function rowInsert(S) {
-    var t = byName(S)[R.table], errs = [], vals = [], cols = [];
-    if (!t) return null;
-    t.cols.forEach(function (c) {
-      var v = (R.vals[c.name] || '').trim(), k = kind(c.type), lit;
-      cols.push(idq(c.name));
-      if (v === '') {
-        if (c.pk && !autoPk(t, c)) errs.push(c.name + ' is a primary key, so it needs a value.');
-        else if (c.notnull && !autoPk(t, c)) errs.push(c.name + ' cannot be empty.');
-        vals.push('NULL'); return;
-      }
-      if (k === 'int' && !/^-?\d+$/.test(v)) errs.push(c.name + ' is a whole number. Type digits only, like 12.');
-      else if (k === 'real' && !/^-?\d+(\.\d+)?$/.test(v)) errs.push(c.name + ' is a decimal number, like 3.50.');
-      else if (k === 'date') {
-        var ok = /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v + 'T00:00:00Z')) && new Date(v + 'T00:00:00Z').toISOString().slice(0, 10) === v;
-        if (!ok) errs.push(c.name + ' is a date. Write it as year-month-day, like 2026-10-07.');
-      }
-      lit = (k === 'int' || k === 'real') ? v : "'" + v.replace(/'/g, "''") + "'";
-      vals.push(lit);
-    });
-    var sql = 'INSERT INTO ' + idq(t.name) + ' (' + cols.join(', ') + ')\nVALUES (' + vals.join(', ') + ');';
-    return { sql: sql, errs: errs };
-  }
-  function updateRowPreview(S) {
-    var r = rowInsert(S || schema());
-    $('rcode').innerHTML = r ? hl(r.sql) : '';
-  }
-  function rowEvents() {
-    $('rtable').addEventListener('change', function () { R.table = this.value; R.vals = {}; setMsg($('rmsg'), '', ''); renderRowForm(schema()); });
-    function grab(e) { var c = e.target.getAttribute && e.target.getAttribute('data-c'); if (c !== null && c !== undefined) { R.vals[c] = e.target.value; updateRowPreview(); } }
-    $('rform').addEventListener('input', grab);
-    $('rform').addEventListener('change', grab);
-    $('rclear').addEventListener('click', function () { R.vals = {}; setMsg($('rmsg'), '', ''); renderRowForm(schema()); });
-    $('radd').addEventListener('click', function () {
-      var S = schema(), r = rowInsert(S);
-      if (!r) return;
-      if (r.errs.length) { setMsg($('rmsg'), 'err', r.errs[0]); return; }
-      var res = runSql(r.sql);
-      if (res.err) { setMsg($('rmsg'), 'err', friendly(res.err, r.sql)); return; }
-      lastNew[R.table] = db.exec('SELECT last_insert_rowid()')[0].values[0][0];
-      dirty = true; R.vals = {};
-      renderAll();
-      setMsg($('rmsg'), 'ok', 'Row added to ' + R.table + '. See it highlighted in the tables on the right. Add another, or press Clear boxes.');
-    });
-  }
-
   /* ---------- diagram ---------- */
   var W = 250, HH = 34, RH = 26, GAPX = 100, GAPY = 36, PAD = 24;
   function boxH(t) { return HH + t.cols.length * RH + 8; }
@@ -354,7 +130,7 @@
   function renderDiagram(S) {
     curS = S;
     var wrap = $('dgwrap');
-    if (!S.length) { wrap.innerHTML = '<p class="empty">No tables yet. Design your first table in tab 1, or choose an example at the top.</p>'; $('rels').innerHTML = '<li class="tip">No links yet.</li>'; return; }
+    if (!S.length) { wrap.innerHTML = '<p class="empty">No tables yet. Type a CREATE TABLE in the SQL box, or choose an example at the top.</p>'; $('rels').innerHTML = '<li class="tip">No links yet.</li>'; return; }
     layout(S);
     var boxes = '';
     S.forEach(function (t) {
@@ -384,11 +160,11 @@
       t.cols.forEach(function (c) {
         if (!c.fk) return;
         var ok = byName(S)[c.fk.table];
-        rl += ok ? '<li><b>' + esc(t.name) + '.' + esc(c.name) + '</b> links to <b>' + esc(c.fk.table) + '.' + esc(c.fk.col || '') + '</b>: each row in ' + esc(c.fk.table) + ' can appear many times in ' + esc(t.name) + '. <button type="button" class="sm jn" data-c="' + esc(t.name) + '|' + esc(c.name) + '">Write a JOIN</button></li>'
+        rl += ok ? '<li><b>' + esc(t.name) + '.' + esc(c.name) + '</b> links to <b>' + esc(c.fk.table) + '.' + esc(c.fk.col || '') + '</b></li>'
           : '<li class="bad"><b>' + esc(t.name) + '.' + esc(c.name) + '</b> points at ' + esc(c.fk.table) + ', which does not exist (dropped?).</li>';
       });
     });
-    $('rels').innerHTML = rl || '<li class="tip">No links yet. To link two tables, make a column in one of them a foreign key (choose "Links to" in tab 1).</li>';
+    $('rels').innerHTML = rl || '<li class="tip">No links yet. A line appears when one table has a FOREIGN KEY ... REFERENCES another table.</li>';
   }
   function sizeSvg() {
     var svg = $('dg'); if (!svg) return;
@@ -415,7 +191,7 @@
         h += '<g class="lk ' + colorFor(P.name) + '"><path class="line" d="' + d + '"/>' +
           '<text class="mk" x="' + (sx + d1 * 14) + '" y="' + (yC - 5) + '" text-anchor="middle">∞</text>' +
           '<text class="mk" x="' + (ex + d2 * 12) + '" y="' + (yP - 5) + '" text-anchor="middle">1</text>' +
-          '<path class="hit" d="' + d + '" data-c="' + esc(t.name) + '|' + esc(c.name) + '" tabindex="0" role="button" aria-label="Write a join between ' + esc(t.name) + ' and ' + esc(P.name) + '"><title>Click to write a JOIN for ' + esc(t.name) + ' and ' + esc(P.name) + '</title></path></g>';
+          '</g>';
       });
     });
     g.innerHTML = h;
@@ -444,61 +220,20 @@
       e.preventDefault(); sizeSvg();
     });
   }
-  function joinFor(key) {
-    var f = key.split('|'), S = schema(), by = byName(S), t = by[f[0]];
-    if (!t) return;
-    var c = t.cols.filter(function (x) { return x.name === f[1]; })[0];
-    if (!c || !c.fk) return;
-    var sql = 'SELECT *\nFROM ' + idq(t.name) + '\nINNER JOIN ' + idq(c.fk.table) + ' ON ' + idq(t.name) + '.' + idq(c.name) + ' = ' + idq(c.fk.table) + '.' + idq(c.fk.col) + ';';
-    $('sql').value = sql;
-    showTab('sql');
-    setMsg($('smsg'), 'ok', 'A JOIN is written for you. Press Run to see the two tables joined. Try changing * to just the columns you want.');
-    $('sql').focus();
-  }
   function linkEvents() {
-    $('dgwrap').addEventListener('click', function (e) { var c = e.target.getAttribute && e.target.getAttribute('data-c'); if (c) joinFor(c); });
-    $('dgwrap').addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.getAttribute && e.target.getAttribute('data-c')) { e.preventDefault(); joinFor(e.target.getAttribute('data-c')); } });
-    $('rels').addEventListener('click', function (e) { if (e.target.classList.contains('jn')) joinFor(e.target.getAttribute('data-c')); });
     $('relayout').addEventListener('click', function () { pos = {}; renderDiagram(schema()); });
   }
-
-  /* ---------- tables with rows ---------- */
-  function renderData(S) {
-    var host = $('data'), h = '';
-    if (!S.length) { host.innerHTML = '<p class="empty">Your tables will appear here, with every row.</p>'; return; }
+  /* ---------- table list ---------- */
+  function renderList(S) {
+    var host = $('tlist');
+    if (!S.length) { host.innerHTML = '<p class="empty">No tables yet.</p>'; return; }
+    var h = '<div class="tw"><table class="data"><tr><th>Table</th><th>Rows</th><th>Columns</th></tr>';
     S.forEach(function (t) {
-      var cl = colorFor(t.name), rows = db.exec('SELECT rowid, * FROM ' + qid(t.name) + ' LIMIT 100');
-      rows = rows.length ? rows[0].values : [];
-      h += '<div class="dcard ' + cl + '" data-t="' + esc(t.name) + '"><div class="dh"><h3>' + esc(t.name) + '</h3><span class="rc">' + t.count + ' row' + (t.count === 1 ? '' : 's') + '</span><button type="button" class="sm warnb drop" data-t="' + esc(t.name) + '">Drop table</button></div><div class="tw"><table class="data"><tr>' +
-        t.cols.map(function (c) { return '<th' + (c.pk ? ' class="pk"' : '') + '>' + esc(c.name) + (c.pk ? ' <span class="bd pkb">PK</span>' : '') + (c.fk ? ' <span class="bd fkb">FK</span>' : '') + '</th>'; }).join('') + '<th><span class="vh">Delete</span></th></tr>';
-      if (!rows.length) h += '<tr><td colspan="' + (t.cols.length + 1) + '" class="null">No rows yet. Add some in tab 2.</td></tr>';
-      rows.forEach(function (r) {
-        h += '<tr' + (lastNew[t.name] === r[0] ? ' class="new"' : '') + '>' + r.slice(1).map(function (v, i) {
-          var s = fmt(v);
-          return s === null ? '<td class="null">NULL</td>' : '<td' + (t.cols[i].fk ? ' class="fkv"' : '') + '>' + esc(s) + '</td>';
-        }).join('') + '<td><button type="button" class="sm rdel" data-t="' + esc(t.name) + '" data-r="' + r[0] + '" aria-label="Delete this row from ' + esc(t.name) + '">Delete</button></td></tr>';
-      });
-      h += '</table></div>' + (t.count > 100 ? '<div class="rc">Showing the first 100 rows.</div>' : '') + '</div>';
+      h += '<tr><td><b class="tnm ' + colorFor(t.name) + '">' + esc(t.name) + '</b></td><td>' + t.count + '</td><td>' + t.cols.map(function (c) {
+        return esc(c.name) + (c.pk ? ' <span class="bd pkb">PK</span>' : '') + (c.fk ? ' <span class="bd fkb">FK</span>' : '');
+      }).join(', ') + '</td></tr>';
     });
-    host.innerHTML = h;
-  }
-  function dataEvents() {
-    $('data').addEventListener('click', function (e) {
-      var b = e.target;
-      if (b.classList.contains('rdel')) {
-        var q = 'DELETE FROM ' + qid(b.getAttribute('data-t')) + ' WHERE rowid = ' + (+b.getAttribute('data-r'));
-        var res = runSql(q);
-        if (res.err) { setMsg($('barmsg'), 'err', friendly(res.err, q)); return; }
-        dirty = true; setMsg($('barmsg'), '', ''); renderAll();
-      } else if (b.classList.contains('drop')) {
-        var tn = b.getAttribute('data-t');
-        ask('Drop the table ' + tn + ' and all its rows? This cannot be undone.', 'Yes, drop it', function () {
-          var r2 = runSql('DROP TABLE ' + qid(tn));
-          if (r2.err) { setMsg($('barmsg'), 'err', friendly(r2.err, 'drop')); return; }
-          dirty = true; setMsg($('barmsg'), 'ok', 'Dropped ' + tn + '.'); renderAll();
-        });
-      }
-    });
+    host.innerHTML = h + '</table></div>';
   }
 
   /* ---------- SQL tab ---------- */
@@ -544,7 +279,7 @@
     try { nd.exec(script); nd.run('PRAGMA foreign_keys=ON;'); }
     catch (e) { nd.close(); setMsg($('barmsg'), 'err', 'That did not work: ' + friendly(e.message, script)); return false; }
     db = nd; old.close();
-    pos = {}; lastNew = {}; R = { table: '', vals: {} }; B = freshB(); dirty = false;
+    pos = {}; dirty = false;
     renderAll(); setMsg($('barmsg'), 'ok', okMsg);
     return true;
   }
@@ -584,12 +319,12 @@
     });
     $('ex').addEventListener('change', function () {
       var k = this.value, sel = this; if (!k) return;
-      var go = function () { replaceWith(EXAMPLES[k], 'Example loaded. Look at the diagram: the lines show which key points at which table. Try the JOIN buttons.'); };
+      var go = function () { replaceWith(EXAMPLES[k], 'Example loaded. The lines in the diagram show which key points at which table.'); };
       if (schema().length) ask('Replace your current tables with the example?', 'Yes, replace', go); else go();
       sel.value = '';
     });
     $('again').addEventListener('click', function () {
-      ask('Delete all your tables and start again with an empty database?', 'Yes, start again', function () { replaceWith('', 'Empty database. Design a table in tab 1.'); });
+      ask('Delete all your tables and start again with an empty database?', 'Yes, start again', function () { replaceWith('', 'Empty database. Type a CREATE TABLE in the SQL box.'); });
     });
     window.addEventListener('beforeunload', function (e) { if (dirty && schema().length) { e.preventDefault(); e.returnValue = ''; } });
   }
@@ -597,15 +332,12 @@
   /* ---------- tie it together ---------- */
   function renderAll() {
     var S = schema();
-    renderDiagram(S); renderData(S); renderBuilder(); renderRowForm(S);
-  }
-  function tabEvents() {
-    ['design', 'rows', 'sql'].forEach(function (n) { $('tab-' + n).addEventListener('click', function () { showTab(n); }); });
+    renderDiagram(S); renderList(S);
   }
   if (typeof initSqlJs !== 'function') { $('top').insertAdjacentHTML('afterend', '<p class="box warn">The SQL engine did not load. Keep engine.js in the same folder as this page.</p>'); return; }
   initSqlJs().then(function (S) {
-    SQL = S; db = newDb(); B = freshB();
-    tabEvents(); builderEvents(); rowEvents(); linkEvents(); dataEvents(); sqlEvents(); fileEvents();
+    SQL = S; db = newDb();
+    linkEvents(); sqlEvents(); fileEvents();
     renderAll();
     document.body.setAttribute('data-ready', '1');
   });
